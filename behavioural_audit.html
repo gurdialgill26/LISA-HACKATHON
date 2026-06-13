@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Behavioural Audit — Moral Disengagement Architecture</title>
+<style>
+:root {
+  --bg: #f8f5f2;
+  --surface: #ffffff;
+  --surface2: #f1ede9;
+  --surface3: #e8e2dc;
+  --border: #ddd6ce;
+  --border2: #c9c0b8;
+  --text: #1e1a17;
+  --muted: #7a736d;
+  --accent: #3b9edd;
+  --accent2: #8b6fd4;
+  --red: #d94f4f;
+  --orange: #d97b3a;
+  --yellow: #c9960f;
+  --green: #2d9e7a;
+  --purple: #8b6fd4;
+  --pink: #c45e8a;
+  --verified: #2d9e7a;
+  --reported: #c9960f;
+  --estimated: #d97b3a;
+  --unknown: #8a8078;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; line-height: 1.5; }
+
+/* ── HERO ── */
+.hero {
+  background: linear-gradient(160deg, #eef6fb 0%, #f8f5f2 60%, #f3eef8 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 36px 40px 28px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(59,158,221,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-eyebrow {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 12px;
+}
+.hero-title {
+  font-size: 2rem; font-weight: 800; color: var(--text);
+  line-height: 1.2; margin-bottom: 14px; max-width: 820px;
+}
+.hero-title span { color: var(--accent); }
+.hero-thesis {
+  font-size: 0.95rem; color: var(--muted);
+  max-width: 760px; line-height: 1.7; margin-bottom: 24px;
+}
+.hero-thesis strong { color: var(--text); }
+.hero-meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.hero-chip {
+  background: #ffffff; border: 1px solid var(--border2);
+  border-radius: 20px; padding: 5px 14px;
+  font-size: 0.73rem; color: var(--muted);
+}
+.hero-chip b { color: var(--text); }
+
+/* ── SAFETY BAR ── */
+.safety-bar {
+  background: #fef9ec;
+  border-top: 1px solid #f0e4b8;
+  border-bottom: 1px solid #f0e4b8;
+  padding: 14px 40px;
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.safety-bar-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 2px; }
+.safety-bar-text { font-size: 0.82rem; color: var(--muted); line-height: 1.65; }
+.safety-bar-text strong { color: var(--text); }
+
+/* ── NAV ── */
+.nav {
+  background: #ffffff;
+  border-bottom: 2px solid var(--border);
+  padding: 0 40px;
+  display: flex; gap: 2px; overflow-x: auto;
+  position: sticky; top: 0; z-index: 100;
+}
+.nav-tab {
+  padding: 15px 20px; cursor: pointer;
+  font-size: 0.83rem; color: var(--muted);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px; white-space: nowrap;
+  transition: all 0.2s;
+  display: flex; align-items: center; gap: 7px;
+}
+.nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.02); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.nav-tab .tab-num {
+  width: 20px; height: 20px; border-radius: 4px;
+  background: #ffffff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; font-weight: 700; color: var(--muted); flex-shrink: 0;
+}
+.nav-tab.active .tab-num { background: rgba(56,189,248,0.15); color: var(--accent); }
+
+/* ── CONTENT ── */
+.content { padding: 32px 40px; max-width: 1400px; margin: 0 auto; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── SECTION LABELS ── */
+.section-label {
+  font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--accent); margin-bottom: 8px;
+}
+.section-title { font-size: 1.15rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.section-desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+
+/* ── CARDS ── */
+.card { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 22px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+.card-sm { background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.card + .card { margin-top: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+
+/* ── DIVIDER ── */
+.divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+/* ── CONFIDENCE BADGES ── */
+.conf {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.62rem; font-weight: 700;
+  padding: 2px 7px; border-radius: 3px;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  vertical-align: middle; white-space: nowrap;
+}
+.conf::before { content: ''; width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.conf.verified { background: rgba(52,211,153,0.12); color: var(--verified); border: 1px solid rgba(52,211,153,0.25); }
+.conf.verified::before { background: var(--verified); }
+.conf.reported { background: rgba(251,191,36,0.12); color: var(--reported); border: 1px solid rgba(251,191,36,0.25); }
+.conf.reported::before { background: var(--reported); }
+.conf.estimated { background: rgba(251,146,60,0.12); color: var(--estimated); border: 1px solid rgba(251,146,60,0.25); }
+.conf.estimated::before { background: var(--estimated); }
+.conf.unknown { background: rgba(107,122,144,0.12); color: var(--unknown); border: 1px solid rgba(107,122,144,0.25); }
+.conf.unknown::before { background: var(--unknown); }
+
+/* ── MECHANISM CARDS ── */
+.mech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.mech-card {
+  background: #ffffff; border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px;
+  border-left: 4px solid;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  transition: border-color 0.2s, transform 0.15s;
+}
+.mech-card:hover { transform: translateY(-2px); }
+.mech-num { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 6px; }
+.mech-name { font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.mech-def { font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+.mech-def::before {
+  content: 'Definition';
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 5px;
+  opacity: 0.6;
+}
+.mech-example { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.05); font-size: 0.72rem; color: var(--muted); font-style: italic; }
+.mech-example b { color: var(--text); font-style: normal; }
+
+/* ── CAUSAL CHAIN ── */
+.chain-wrap { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 28px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+.chain { display: flex; align-items: stretch; gap: 0; min-width: 700px; }
+.chain-step {
+  flex: 1; background: #ffffff; border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px 14px; text-align: center; position: relative;
+}
+.chain-step:not(:last-child)::after {
+  content: '→';
+  position: absolute; right: -18px; top: 50%; transform: translateY(-50%);
+  color: var(--accent); font-size: 1.1rem; font-weight: 700; z-index: 2;
+}
+.chain-step + .chain-step { margin-left: 24px; }
+.chain-icon { font-size: 1.4rem; margin-bottom: 8px; }
+.chain-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 5px; }
+.chain-text { font-size: 0.78rem; font-weight: 600; color: var(--text); line-height: 1.4; }
+.chain-sub { font-size: 0.68rem; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+
+/* ── CITATION BLOCK ── */
+.cite-block {
+  background: #ffffff; border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; padding: 16px 18px; margin: 20px 0;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.cite-block p { font-size: 0.8rem; color: var(--muted); line-height: 1.7; }
+.cite-block p strong { color: var(--text); }
+.cite-block cite { display: block; margin-top: 8px; font-size: 0.72rem; color: var(--accent); font-style: normal; }
+
+/* ── AUDIT TABLE ── */
+.audit-table-wrap { overflow-x: auto; margin-bottom: 28px; }
+.audit-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 0.78rem; min-width: 900px;
+}
+.audit-table th {
+  background: #ffffff; color: var(--muted);
+  font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; padding: 10px 14px; text-align: left;
+  border-bottom: 2px solid var(--border2); white-space: nowrap;
+}
+.audit-table td {
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+  vertical-align: top; line-height: 1.5;
+}
+.audit-table tr:hover td { background: rgba(56,189,248,0.03); }
+.audit-table .lab-cell { font-weight: 700; color: var(--text); white-space: nowrap; }
+.audit-table .lab-cell small { display: block; font-size: 0.68rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.audit-table .struct-cell { color: var(--muted); max-width: 200px; }
+.audit-table .mech-cell { white-space: nowrap; }
+.audit-table .harm-cell { color: var(--muted); max-width: 180px; }
+
+.mdas-score {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.85rem; font-weight: 800; color: var(--text);
+}
+.mdas-bar {
+  width: 60px; height: 6px; background: var(--surface3);
+  border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle;
+}
+.mdas-fill { height: 100%; border-radius: 3px; }
+.mdas-high .mdas-fill { background: var(--red); }
+.mdas-med  .mdas-fill { background: var(--yellow); }
+.mdas-low  .mdas-fill { background: var(--green); }
+
+/* ── MECHANISM PILLS ── */
+.mpill {
+  display: inline-block; font-size: 0.62rem; padding: 2px 7px;
+  border-radius: 4px; font-weight: 600; margin: 1px 2px; white-space: nowrap;
+}
+.mp1 { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+.mp2 { background: rgba(251,191,36,0.15); color: var(--yellow); border: 1px solid rgba(251,191,36,0.25); }
+.mp3 { background: rgba(167,139,250,0.15); color: var(--purple); border: 1px solid rgba(167,139,250,0.25); }
+.mp4 { background: rgba(251,146,60,0.15); color: var(--orange); border: 1px solid rgba(251,146,60,0.25); }
+.mp5 { background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.25); }
+.mp6 { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+.mp7 { background: rgba(244,114,182,0.15); color: var(--pink); border: 1px solid rgba(244,114,182,0.25); }
+.mp8 { background: rgba(129,140,248,0.15); color: var(--accent2); border: 1px solid rgba(129,140,248,0.25); }
+
+/* ── IMPACT CARDS ── */
+.impact-card {
+  background: #ffffff; border: 1px solid var(--border);
+  border-radius: 12px; padding: 22px; margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+.impact-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; gap: 12px; }
+.impact-title { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.impact-subtitle { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+.stat-big {
+  background: #ffffff; border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 16px;
+  display: flex; align-items: flex-start; gap: 14px; margin-bottom: 10px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  transition: border-color 0.2s;
+}
+.stat-big:hover { border-color: var(--border2); }
+.stat-big-num { font-size: 1.8rem; font-weight: 800; color: var(--text); line-height: 1; flex-shrink: 0; }
+.stat-big-label { font-size: 0.78rem; color: var(--muted); line-height: 1.55; }
+.stat-big-label strong { color: var(--text); }
+.stat-big-conf { margin-top: 5px; }
+
+/* ── COMPARISON BARS ── */
+.compare-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.compare-label { font-size: 0.75rem; color: var(--muted); min-width: 150px; flex-shrink: 0; }
+.compare-bar-wrap { flex: 1; height: 8px; background: var(--surface3); border-radius: 4px; overflow: hidden; }
+.compare-bar { height: 100%; border-radius: 4px; }
+.compare-val { font-size: 0.75rem; font-weight: 700; color: var(--text); min-width: 70px; text-align: right; flex-shrink: 0; }
+
+/* ── INTERVENTION TABLE ── */
+.int-table-wrap { overflow-x: auto; margin-bottom: 28px; }
+.int-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 0.78rem; min-width: 960px;
+}
+.int-table th {
+  background: #ffffff; color: var(--muted);
+  font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; padding: 10px 14px; text-align: left;
+  border-bottom: 2px solid var(--border2);
+}
+.int-table td {
+  padding: 14px 14px; border-bottom: 1px solid var(--border);
+  vertical-align: top; line-height: 1.6;
+}
+.int-table tr:hover td { background: rgba(56,189,248,0.03); }
+.implementer-pill {
+  display: inline-block; font-size: 0.65rem; padding: 2px 8px;
+  border-radius: 999px; font-weight: 600; white-space: nowrap;
+}
+.impl-lab { background: rgba(56,189,248,0.12); color: var(--accent); border: 1px solid rgba(56,189,248,0.2); }
+.impl-reg { background: rgba(167,139,250,0.12); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+.impl-inv { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+.impl-plat { background: rgba(251,191,36,0.12); color: var(--yellow); border: 1px solid rgba(251,191,36,0.2); }
+
+.limitation-flag {
+  display: flex; align-items: flex-start; gap: 7px;
+  background: rgba(248,113,113,0.06); border: 1px solid rgba(248,113,113,0.15);
+  border-radius: 6px; padding: 8px 10px; margin-top: 6px; font-size: 0.72rem; color: var(--muted);
+}
+.limitation-flag::before { content: '⚠'; font-size: 0.8rem; flex-shrink: 0; margin-top: 1px; }
+
+/* ── SCORE LEGEND ── */
+.score-legend { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; font-size: 0.75rem; align-items: center; }
+.score-legend-title { color: var(--muted); font-weight: 600; }
+.legend-item { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+/* ── DATA COLONY BLOCK ── */
+.colony-block {
+  background: #ffffff;
+  border: 1px solid rgba(167,139,250,0.35); border-left: 4px solid var(--purple); border-radius: 12px; padding: 24px; margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+.colony-block h3 { font-size: 0.95rem; font-weight: 700; color: var(--purple); margin-bottom: 10px; }
+.colony-block p { font-size: 0.82rem; color: var(--muted); line-height: 1.7; }
+.colony-block p strong { color: var(--text); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 860px) {
+  .hero, .safety-bar, .nav { padding-left: 20px; padding-right: 20px; }
+  .content { padding: 20px; }
+  .hero-title { font-size: 1.4rem; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .mech-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── HERO ── -->
+<div class="hero">
+  <div class="hero-eyebrow">Behavioural Audit · Moral Disengagement Architecture · 2025</div>
+
+  <div style="display:flex; flex-direction:column; gap:24px; max-width:820px; margin-bottom:28px;">
+
+    <div>
+      <div style="font-size:1.3rem; font-weight:800; color:var(--accent); margin-bottom:6px;">What is the problem?</div>
+      <p style="font-size:0.95rem; color:var(--muted); line-height:1.6;">AI labs have engineered invisibility into their supply chains — using specific psychological mechanisms to make exploitation structurally undetectable.</p>
+    </div>
+
+    <div>
+      <div style="font-size:1.3rem; font-weight:800; color:var(--accent); margin-bottom:6px;">So what?</div>
+      <p style="font-size:0.95rem; color:var(--muted); line-height:1.6;">Their architectures make harm cognitively impossible to assign, trace, or feel — not because labs are uniquely evil, but because the design makes it so.</p>
+    </div>
+
+    <div>
+      <div style="font-size:1.3rem; font-weight:800; color:var(--accent); margin-bottom:6px;">Why can't governance fix it?</div>
+      <p style="font-size:0.95rem; color:var(--muted); line-height:1.6;">Current AI governance frameworks have no behavioural theory of change. They address model outputs — not the mechanisms that make supply chain harm invisible.</p>
+    </div>
+
+  </div>
+
+  <div class="hero-meta">
+    <div class="hero-chip"><b>11</b> labs audited</div>
+    <div class="hero-chip"><b>8</b> disengagement mechanisms</div>
+    <div class="hero-chip"><b>Bandura 1999, 2000</b> · Couldry &amp; Mejias 2019</div>
+    <div class="hero-chip">Audience: <b>AI safety researchers &amp; governance bodies</b></div>
+    <div class="hero-chip">Updated: <b>June 2025</b></div>
+  </div>
+</div>
+
+<!-- ── ABOUT THIS AUDIT (collapsible) ── -->
+<div style="background:#ffffff; border-bottom:1px solid var(--border); padding:10px 40px;">
+  <button onclick="toggleAbout()" id="about-btn" style="display:flex; align-items:center; gap:10px; background:var(--accent); border:none; border-radius:8px; padding:11px 20px; font-size:0.85rem; font-weight:600; color:#ffffff; cursor:pointer; transition:all 0.2s; box-shadow:0 2px 8px rgba(0,0,0,0.12);">
+    <span id="about-arrow" style="font-size:0.75rem; transition:transform 0.2s;">▶</span>
+    About this audit &amp; confidence badges
+  </button>
+  <div id="about-panel" style="display:none; padding:16px 0 8px; max-width:860px;">
+    <p style="font-size:0.8rem; color:var(--muted); line-height:1.7;">
+      <strong style="color:var(--text);">Methodological note:</strong> Moral Disengagement Architecture Scores (MDAS) are analytical assessments based on
+      publicly available supply chain structures, labour practices, and published governance frameworks.
+      They measure architectural propensity for moral disengagement — not moral intent. A high score indicates
+      structural features that make accountability harder to assign; it is not an accusation of deliberate harm.
+    </p>
+    <p style="font-size:0.8rem; color:var(--muted); line-height:1.7; margin-top:8px;">
+      All data points carry confidence badges:
+      <span class="conf verified" style="margin:0 3px;">Verified</span> peer-reviewed or official filings ·
+      <span class="conf reported" style="margin:0 3px;">Reported</span> credible journalism ·
+      <span class="conf estimated" style="margin:0 3px;">Estimated</span> reasoned inference ·
+      <span class="conf unknown" style="margin:0 3px;">Unknown</span> insufficient public data
+    </p>
+  </div>
+</div>
+
+<!-- ── NAV ── -->
+<nav class="nav">
+  <div class="nav-tab active" onclick="showTab('framework', this)">
+    <span class="tab-num">1</span> The Framework
+  </div>
+  <div class="nav-tab" onclick="showTab('audit', this)">
+    <span class="tab-num">2</span> The Audit
+  </div>
+  <div class="nav-tab" onclick="showTab('impacts', this)">
+    <span class="tab-num">3</span> The Impacts
+  </div>
+  <div class="nav-tab" onclick="showTab('interventions', this)">
+    <span class="tab-num">4</span> The Intervention Menu
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- TAB 1 · THE FRAMEWORK -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="tab-bg" style="background:#f0ebfa; transition: background 0.3s ease;">
+<div class="content">
+<div id="tab-framework" class="tab-panel active">
+
+  <div class="section-label">The Argument in Three Steps</div>
+  <h2 class="section-title">Data Colonialism + Moral Disengagement — why these two frameworks, and why in this order</h2>
+  <p class="section-desc">
+    This audit rests on two bodies of theory that work at different levels of the same problem.
+    They must be read in sequence: the first explains <em>who gets harmed and why those people</em>;
+    the second explains <em>how that harm is made cognitively invisible to the people causing it</em>.
+    Neither framework is sufficient alone. Together they explain both why supply chain harm exists
+    and why current governance cannot see it.
+  </p>
+
+  <div class="grid-3" style="margin-bottom:28px;">
+    <div class="card-sm" style="border-left:4px solid var(--purple);">
+      <div style="font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--purple); margin-bottom:8px;">Step 1 — The Structural Condition</div>
+      <div style="font-size:0.85rem; font-weight:700; color:var(--text); margin-bottom:6px;">Data Colonialism</div>
+      <div style="font-size:0.75rem; color:var(--muted); line-height:1.6;">Couldry &amp; Mejias (2019) explain <em>why</em> the Global South is in AI supply chains at all — colonial extraction patterns reproduced through data and labour. This is the structural foundation.</div>
+    </div>
+    <div class="card-sm" style="border-left:4px solid var(--accent);">
+      <div style="font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); margin-bottom:8px;">Step 2 — The Psychological Layer</div>
+      <div style="font-size:0.85rem; font-weight:700; color:var(--text); margin-bottom:6px;">Moral Disengagement</div>
+      <div style="font-size:0.75rem; color:var(--muted); line-height:1.6;">Bandura (1999, 2000) explains <em>how</em> labs psychologically insulate themselves from the harm that colonial supply chain structures produce. Eight specific mechanisms make harm cognitively invisible.</div>
+    </div>
+    <div class="card-sm" style="border-left:4px solid var(--red);">
+      <div style="font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--red); margin-bottom:8px;">Step 3 — The Governance Gap</div>
+      <div style="font-size:0.85rem; font-weight:700; color:var(--text); margin-bottom:6px;">No Behavioural Theory of Change</div>
+      <div style="font-size:0.75rem; color:var(--muted); line-height:1.6;">Current AI governance addresses model outputs and frontier risk. It has no framework targeting the structural conditions (Step 1) or the psychological mechanisms (Step 2) that make supply chain harm invisible.</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-label">Step 1 · Structural Foundation</div>
+  <h2 class="section-title">Data Colonialism — why these populations, why this geography</h2>
+  <p class="section-desc">
+    Before asking how harm is made invisible, we must ask why the same populations — in Kenya, Ethiopia, DRC,
+    the Philippines — appear at every tier of the AI supply chain: annotating data, moderating content, mining minerals.
+    Couldry &amp; Mejias provide the answer: this is not coincidence or market efficiency. It is the reproduction
+    of colonial extraction through a new technological form.
+  </p>
+
+  <div class="colony-block">
+    <h3>Data Colonialism (Couldry &amp; Mejias, 2019)</h3>
+    <p>
+      Nick Couldry and Ulises Mejias describe a new form of colonial appropriation in which human life
+      and social relations are extracted and converted into data for capital accumulation — without compensation,
+      consent, or the legal protections that govern other forms of labour and resource extraction.
+      <strong>The populations generating training data, moderating content, and mining minerals for compute hardware
+      are the same populations historically subjected to colonial extraction.</strong>
+    </p>
+    <p style="margin-top:10px;">
+      AI supply chains have reproduced the <strong>geography of colonial harm</strong> while deploying the language
+      of technology and progress to make this structurally invisible. Couldry &amp; Mejias argue this requires
+      new colonial analysis — not just labour law fixes — because the extraction is structural, not incidental.
+      <strong>This is why the harms documented in Tab 3 concentrate in specific countries and communities:
+      it is the intended architecture, not a side effect.</strong>
+    </p>
+    <cite style="display:block; margin-top:10px; font-size:0.72rem; color:var(--accent); font-style:normal;">
+      — Couldry, N. &amp; Mejias, U.A. (2019). <em>The Costs of Connection: How Data Is Colonizing Human Life
+      and Appropriating It for Capitalism.</em> Stanford University Press.
+    </cite>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-label">Step 2 · Psychological Layer</div>
+  <h2 class="section-title">Moral Disengagement — how labs avoid seeing what their supply chains produce</h2>
+  <p class="section-desc">
+    Data colonialism explains the structural conditions. But it does not explain why the executives, engineers,
+    and investors who built these supply chains — many of whom are intelligent, well-intentioned people —
+    do not experience guilt, take corrective action, or even perceive the harm as theirs to own.
+    Bandura's answer: <strong>eight cognitive mechanisms that organisations can activate, often unconsciously,
+    to sever the psychological connection between their decisions and the harm those decisions produce.</strong>
+    These are not character flaws. They are repeatable, structural, and — critically — designable out.
+  </p>
+
+  <div class="cite-block">
+    <p>
+      "People do not ordinarily engage in harmful conduct until they have justified to themselves the morality
+      of their actions… What is culpable can be made to appear meritorious, what is damaging can be minimised
+      or denied, and those who are harmed can be assigned blame for their own plight."
+    </p>
+    <cite>— Bandura, A. (1999). Moral disengagement in the perpetration of inhumanities.
+    <em>Personality and Social Psychology Review</em>, 3(3), 193–209.</cite>
+  </div>
+
+  <div class="cite-block">
+    <p>
+      "Corporate ethical standards are not simply the internalized moral standards of the executives who run
+      these enterprises. They are shaped by sociostructural practices that can promote moral disengagement
+      through legitimate organisational channels."
+    </p>
+    <cite>— Bandura, A., Caprara, G.V., &amp; Zsolnai, L. (2000). Corporate transgressions through moral
+    disengagement. <em>Journal of Human Values</em>, 6(1), 57–64.</cite>
+  </div>
+
+  <div class="mech-grid">
+    <div class="mech-card" style="border-left-color: var(--red);">
+      <div class="mech-num">Mechanism 1</div>
+      <div class="mech-name">Moral Justification</div>
+      <div class="mech-def">Harmful conduct is made acceptable by portraying it as serving a higher moral purpose. The ends justify the means — sufficiently noble goals override immediate harms.</div>
+      <div class="mech-example"><b>How labs use this:</b> "We must race ahead to ensure safe AI is built by safety-conscious actors" — framing competitive advantage as a safety imperative.</div>
+    </div>
+    <div class="mech-card" style="border-left-color: var(--yellow);">
+      <div class="mech-num">Mechanism 2</div>
+      <div class="mech-name">Euphemistic Labelling</div>
+      <div class="mech-def">Sanitised language conceals the nature of activities. Harmful practices are relabelled with neutral or positive terminology that strips them of moral weight.</div>
+      <div class="mech-example"><b>How labs use this:</b> "Data annotation partners" (not: underpaid gig workers); "trust &amp; safety operations" (not: traumatic content moderation).</div>
+    </div>
+    <div class="mech-card" style="border-left-color: var(--orange);">
+      <div class="mech-num">Mechanism 3</div>
+      <div class="mech-name">Advantageous Comparison</div>
+      <div class="mech-def">Conduct is evaluated against something worse to make it appear acceptable by contrast. Calibration is done against the worst available alternative, not a just baseline.</div>
+      <div class="mech-example"><b>How labs use this:</b> "Our content moderators earn above local minimum wage" — the comparison is local poverty wages, not a living wage or equity stake.</div>
+    </div>
+    <div class="mech-card" style="border-left-color: var(--purple);">
+      <div class="mech-num">Mechanism 4</div>
+      <div class="mech-name">Displacement of Responsibility</div>
+      <div class="mech-def">Responsibility is shifted to authority figures or the chain of command. Individuals act on instructions and see themselves as mere executors, not moral agents.</div>
+      <div class="mech-example"><b>How labs use this:</b> "Our vendors comply with our supplier code of conduct" — responsibility pushed to third-party contractors who themselves outsource.</div>
+    </div>
+    <div class="mech-card" style="border-left-color: var(--accent);">
+      <div class="mech-num">Mechanism 5</div>
+      <div class="mech-name">Diffusion of Responsibility</div>
+      <div class="mech-def">When harm is a collective product, individuals see themselves as contributing only a small part. No single actor feels accountable because everyone is complicit.</div>
+      <div class="mech-example"><b>How labs use this:</b> Multi-tier supply chains where mining company, refiner, chipmaker, cloud provider, and lab each see themselves as too small a link to bear responsibility.</div>
+    </div>
+    <div class="mech-card" style="border-left-color: var(--green);">
+      <div class="mech-num">Mechanism 6</div>
+      <div class="mech-name">Distortion of Consequences</div>
+      <div class="mech-def">The harm caused is minimised, ignored, or disbelieved. Physical and temporal distance from suffering makes consequences easy to discount or deny.</div>
+      <div class="mech-example"><b>How labs use this:</b> DRC cobalt mining injuries and PTSD in Kenyan content moderators are geographically distant from San Francisco boardrooms where investment decisions are made.</div>
+    </div>
+    <div class="mech-card" style="border-left-color: var(--pink);">
+      <div class="mech-num">Mechanism 7</div>
+      <div class="mech-name">Dehumanisation</div>
+      <div class="mech-def">Affected people are stripped of human qualities. Once dehumanised, mistreating them does not activate normal moral inhibitions that would otherwise prevent harm.</div>
+      <div class="mech-example"><b>How labs use this:</b> Treating Global South workers as "compute" — the people generating training data are abstracted into task queues, throughput metrics, and acceptance rates.</div>
+    </div>
+    <div class="mech-card" style="border-left-color: var(--accent2);">
+      <div class="mech-num">Mechanism 8</div>
+      <div class="mech-name">Attribution of Blame</div>
+      <div class="mech-def">Victims are held responsible for their own suffering. The structural conditions that created vulnerability are reframed as individual choices or cultural characteristics.</div>
+      <div class="mech-example"><b>How labs use this:</b> "Miners chose this work"; "Workers agreed to the terms of service" — ignoring that economic coercion makes consent meaningless.</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-label">The Core Argument</div>
+  <h2 class="section-title">The Causal Chain: from structural decision to governance failure</h2>
+  <p class="section-desc" style="margin-bottom:20px;">
+    Each step in this chain is empirically present in frontier AI supply chains. The governance gap is at step 4:
+    no existing framework intervenes at the level of <em>mechanism activation</em>.
+  </p>
+
+  <div class="chain-wrap">
+    <div class="chain">
+      <div class="chain-step">
+        <div class="chain-icon">🏗</div>
+        <div class="chain-label">Step 1</div>
+        <div class="chain-text">Structural Decision</div>
+        <div class="chain-sub">Lab externalises content moderation to a third-party vendor in a low-wage jurisdiction</div>
+      </div>
+      <div class="chain-step">
+        <div class="chain-icon">🧠</div>
+        <div class="chain-label">Step 2</div>
+        <div class="chain-text">Mechanism Activated</div>
+        <div class="chain-sub">Displacement + diffusion of responsibility; dehumanisation of workers as task-completers</div>
+      </div>
+      <div class="chain-step">
+        <div class="chain-icon">💥</div>
+        <div class="chain-label">Step 3</div>
+        <div class="chain-text">Harm Produced</div>
+        <div class="chain-sub">28% of moderators develop moderate–severe psychological distress; no occupational duty of care</div>
+      </div>
+      <div class="chain-step">
+        <div class="chain-icon">🚫</div>
+        <div class="chain-label">Step 4</div>
+        <div class="chain-text">Governance Failure</div>
+        <div class="chain-sub">EU AI Act, US EO 14110, and voluntary frameworks address model outputs — not supply chain labour</div>
+      </div>
+      <div class="chain-step">
+        <div class="chain-icon">⚙️</div>
+        <div class="chain-label">Step 5</div>
+        <div class="chain-text">Behavioural Intervention</div>
+        <div class="chain-sub">Mandated psychological harm audits + direct employment requirement for content moderators</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:8px;">
+    <div class="card-sm">
+      <div style="font-size:0.72rem; font-weight:700; color:var(--red); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">What current governance does</div>
+      <ul style="font-size:0.78rem; color:var(--muted); line-height:1.8; padding-left:16px;">
+        <li>Focuses on model outputs (hallucination, bias, CSAM)</li>
+        <li>Requires transparency about training data sources — not labour conditions</li>
+        <li>Addresses frontier risk (AGI, biosecurity) with no supply chain scope</li>
+        <li>Operates through voluntary commitments that consistently underperform</li>
+      </ul>
+    </div>
+    <div class="card-sm">
+      <div style="font-size:0.72rem; font-weight:700; color:var(--green); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">What a behavioural theory of change adds</div>
+      <ul style="font-size:0.78rem; color:var(--muted); line-height:1.8; padding-left:16px;">
+        <li>Identifies the <em>mechanism</em> by which harm becomes invisible, not just the harm itself</li>
+        <li>Targets the architectural decision that activates the mechanism</li>
+        <li>Designs interventions that close the disengagement loop, not just disclose it</li>
+        <li>Creates legal accountability at the point of structural design, not outcome reporting</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- TAB 2 · THE AUDIT -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="tab-audit" class="tab-panel">
+
+  <div class="section-label">The Audit</div>
+  <h2 class="section-title">Moral Disengagement Architecture Score by Lab</h2>
+  <p class="section-desc">
+    Each lab's supply chain structure is mapped to the Bandura mechanism it activates, the harm it produces,
+    and an overall MDAS (0–10). Higher scores indicate supply chains with more mechanisms active simultaneously,
+    greater geographic distance from harm, and weaker accountability structures.
+    <span class="conf estimated">Estimated</span> scores reflect analytical inference from public data.
+  </p>
+
+  <div class="score-legend">
+    <span class="score-legend-title">MDAS Scale:</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--red);"></span> 7–10 High disengagement architecture</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--yellow);"></span> 4–6.9 Moderate disengagement architecture</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--green);"></span> 0–3.9 Lower disengagement architecture</span>
+  </div>
+
+  <div class="audit-table-wrap">
+    <table class="audit-table">
+      <thead>
+        <tr>
+          <th>Lab</th>
+          <th>Supply Chain Structure</th>
+          <th>Primary Mechanisms Activated</th>
+          <th>Harm Produced</th>
+          <th>MDAS Score</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr>
+          <td class="lab-cell">OpenAI<small>$157B valuation · Microsoft-backed</small></td>
+          <td class="struct-cell">
+            Content moderation outsourced to Sama/Majorel in Kenya at ~$2/hr; mineral sourcing via Nvidia supply chain; no direct employment of data workers
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp1">Moral justification</span>
+            <span class="mpill mp2">Euphemistic labelling</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+            <span class="mpill mp7">Dehumanisation</span>
+          </td>
+          <td class="harm-cell">
+            Kenyan moderators exposed to graphic content with no psych support; $2/hr wages; NDAs preventing disclosure
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-high">
+              8.5
+              <span class="mdas-bar"><span class="mdas-fill" style="width:85%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">Anthropic<small>$61.5B valuation · Amazon-backed</small></td>
+          <td class="struct-cell">
+            Constitutional AI framing used as moral justification for competitive training pace; similar third-party annotation supply chain; "responsible scaling policy" as moral licensing
+            <span class="conf estimated" style="display:block;margin-top:4px;">Estimated</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp1">Moral justification</span>
+            <span class="mpill mp2">Euphemistic labelling</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+            <span class="mpill mp6">Distortion of consequences</span>
+          </td>
+          <td class="harm-cell">
+            Supply chain labour conditions undisclosed; "safety leadership" framing obscures same structural harms as competitors
+            <span class="conf unknown" style="display:block;margin-top:4px;">Unknown</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-high">
+              7.2
+              <span class="mdas-bar"><span class="mdas-fill" style="width:72%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">Google DeepMind<small>$2T parent valuation</small></td>
+          <td class="struct-cell">
+            Deepest corporate supply chain integration; mineral sourcing through Google Cloud hardware; content moderation outsourced across six countries; "AI for good" framing prominent
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp1">Moral justification</span>
+            <span class="mpill mp2">Euphemistic labelling</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+            <span class="mpill mp6">Distortion of consequences</span>
+            <span class="mpill mp7">Dehumanisation</span>
+          </td>
+          <td class="harm-cell">
+            Scale of supply chain means largest absolute harm volume; longest accountability chain from board to affected worker
+            <span class="conf estimated" style="display:block;margin-top:4px;">Estimated</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-high">
+              8.1
+              <span class="mdas-bar"><span class="mdas-fill" style="width:81%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">Meta AI<small>$1.4T valuation · LLAMA open-weights</small></td>
+          <td class="struct-cell">
+            "Connecting the world" mission framing; open-weights releases displace responsibility to downstream deployers; global content moderation workforce with documented mental health failures
+            <span class="conf verified" style="display:block;margin-top:4px;">Verified</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp1">Moral justification</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+            <span class="mpill mp6">Distortion of consequences</span>
+            <span class="mpill mp8">Attribution of blame</span>
+          </td>
+          <td class="harm-cell">
+            Accenture Philippines moderators lawsuit (PTSD, wrongful termination); open-weights release removes lab accountability for downstream harm
+            <span class="conf verified" style="display:block;margin-top:4px;">Verified</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-high">
+              7.8
+              <span class="mdas-bar"><span class="mdas-fill" style="width:78%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">xAI<small>$50B valuation · Musk-backed</small></td>
+          <td class="struct-cell">
+            Minimal published safety framing reduces moral justification mechanism; but identical hardware supply chain; limited transparency about data sourcing; "anti-woke" positioning as advantageous comparison
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp3">Advantageous comparison</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+            <span class="mpill mp6">Distortion of consequences</span>
+            <span class="mpill mp8">Attribution of blame</span>
+          </td>
+          <td class="harm-cell">
+            Same mineral and content moderation supply chains as peers; opacity prevents harm assessment
+            <span class="conf unknown" style="display:block;margin-top:4px;">Unknown</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-high">
+              7.0
+              <span class="mdas-bar"><span class="mdas-fill" style="width:70%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">Mistral<small>€6B valuation · EU-based</small></td>
+          <td class="struct-cell">
+            European "open" and "sovereign" framing used to distinguish from US labs; smaller scale reduces some supply chain depth; still uses same cloud infrastructure with identical mineral chains
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp2">Euphemistic labelling</span>
+            <span class="mpill mp3">Advantageous comparison</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+          </td>
+          <td class="harm-cell">
+            Lower scale reduces absolute harm; EU regulatory environment provides some worker protection; but annotation labour practices undisclosed
+            <span class="conf unknown" style="display:block;margin-top:4px;">Unknown</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-med">
+              5.5
+              <span class="mdas-bar"><span class="mdas-fill" style="width:55%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">DeepSeek<small>~$1B est. · Chinese state context</small></td>
+          <td class="struct-cell">
+            Extreme opacity about training data and labour sourcing; state context means governance questions deflected to sovereignty framing; cost efficiency claims obscure labour cost structures
+            <span class="conf estimated" style="display:block;margin-top:4px;">Estimated</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp2">Euphemistic labelling</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+            <span class="mpill mp6">Distortion of consequences</span>
+            <span class="mpill mp7">Dehumanisation</span>
+          </td>
+          <td class="harm-cell">
+            Near-total opacity on labour practices; state oversight substitutes for but does not replicate independent worker protection; no independent audit possible
+            <span class="conf unknown" style="display:block;margin-top:4px;">Unknown</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-high">
+              7.5
+              <span class="mdas-bar"><span class="mdas-fill" style="width:75%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">Cohere<small>$5.5B valuation · Enterprise focus</small></td>
+          <td class="struct-cell">
+            B2B framing distances lab from end harm; "enterprise-grade safety" language displaces responsibility to enterprise clients; smaller compute footprint
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp2">Euphemistic labelling</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+          </td>
+          <td class="harm-cell">
+            Enterprise intermediation creates additional accountability distance; annotation labour conditions not disclosed
+            <span class="conf unknown" style="display:block;margin-top:4px;">Unknown</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-med">
+              5.0
+              <span class="mdas-bar"><span class="mdas-fill" style="width:50%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">Perplexity<small>$9B valuation · Search focus</small></td>
+          <td class="struct-cell">
+            "Answer engine" framing reduces apparent AI risk; smaller model training footprint; relies heavily on third-party models (OpenAI, Anthropic) displacing upstream supply chain responsibility
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+            <span class="mpill mp6">Distortion of consequences</span>
+          </td>
+          <td class="harm-cell">
+            Smaller footprint; upstream harm inherited from API providers; copyright and publisher harm documented
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-med">
+              4.5
+              <span class="mdas-bar"><span class="mdas-fill" style="width:45%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">SSI (Safe Superintelligence)<small>~$5B valuation</small></td>
+          <td class="struct-cell">
+            "Safety" embedded in company name is textbook moral justification; pre-product stage displaces all accountability to a future moment; opacity presented as security necessity
+            <span class="conf reported" style="display:block;margin-top:4px;">Reported</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp1">Moral justification</span>
+            <span class="mpill mp2">Euphemistic labelling</span>
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp6">Distortion of consequences</span>
+          </td>
+          <td class="harm-cell">
+            Pre-product stage means supply chain harms are prospective; but hardware procurement already active; temporal displacement of accountability is structurally novel
+            <span class="conf unknown" style="display:block;margin-top:4px;">Unknown</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-med">
+              6.0
+              <span class="mdas-bar"><span class="mdas-fill" style="width:60%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="lab-cell">Thinking Machines Lab<small>Est. 2024 · Early stage</small></td>
+          <td class="struct-cell">
+            Very early stage; limited public supply chain documentation; foundational architecture decisions being made now — the window for structural intervention is open
+            <span class="conf unknown" style="display:block;margin-top:4px;">Unknown</span>
+          </td>
+          <td class="mech-cell">
+            <span class="mpill mp4">Displacement</span>
+            <span class="mpill mp5">Diffusion</span>
+          </td>
+          <td class="harm-cell">
+            Insufficient data; trajectory will depend on supply chain design choices made in 2024–2026 founding period
+            <span class="conf unknown" style="display:block;margin-top:4px;">Unknown</span>
+          </td>
+          <td>
+            <div class="mdas-score mdas-low">
+              3.5
+              <span class="mdas-bar"><span class="mdas-fill" style="width:35%;"></span></span>
+            </div>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-sm" style="margin-top:8px;">
+    <div style="font-size:0.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">How to read MDAS scores</div>
+    <p style="font-size:0.78rem; color:var(--muted); line-height:1.65;">
+      Scores are composite assessments of: (a) number of Bandura mechanisms simultaneously active, (b) geographic distance between decision-maker and harm site,
+      (c) number of intermediary layers between lab and affected worker, (d) strength of moral justification framing in public communications,
+      and (e) availability of independent audit. They are analytical tools, not rankings of corporate morality.
+      All scores carry <span class="conf estimated">Estimated</span> status absent independent supply chain audit.
+    </p>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- TAB 3 · THE IMPACTS -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="tab-impacts" class="tab-panel">
+
+  <div class="section-label">Documented Harms</div>
+  <h2 class="section-title">What moral disengagement architecture produces in the real world</h2>
+  <p class="section-desc">
+    These are not hypothetical or projected harms. They are documented outcomes of the supply chain structures
+    mapped in the Audit tab, rendered invisible to governance bodies by the mechanisms mapped in the Framework tab.
+  </p>
+
+  <!-- HEALTH OUTCOMES -->
+  <div class="section-label" style="margin-top:8px;">01 · Health Outcomes</div>
+  <div class="impact-card">
+    <div class="impact-header">
+      <div>
+        <div class="impact-title">Content Moderator Psychological Harm</div>
+        <div class="impact-subtitle">Global South annotation &amp; moderation workforce · 2020–2025</div>
+      </div>
+      <span class="conf verified">Verified</span>
+    </div>
+
+    <div class="stat-big">
+      <div class="stat-big-num" style="color:var(--red);">28%</div>
+      <div>
+        <div class="stat-big-label">
+          <strong>of AI content moderators meet clinical threshold for moderate-to-severe psychological distress</strong><br>
+          Peer-reviewed 2025 study of content moderation workforce. Mechanisms activated: dehumanisation (workers reduced to task queues),
+          displacement of responsibility (vendor contract insulates lab), distortion of consequences (geographic and contractual distance).
+        </div>
+        <div class="stat-big-conf"><span class="conf verified">Verified — 2025 peer-reviewed</span></div>
+      </div>
+    </div>
+    <div class="stat-big">
+      <div class="stat-big-num" style="color:var(--orange);">~$2</div>
+      <div>
+        <div class="stat-big-label">
+          <strong>per hour paid to Kenyan content moderators screening graphic content for OpenAI via Sama</strong><br>
+          Investigative reporting (Time, 2023). Workers required to process child sexual abuse material, beheadings, and suicide content.
+          No mandatory psychological support. NDAs prevented disclosure for over a year.
+        </div>
+        <div class="stat-big-conf"><span class="conf reported">Reported — Time, January 2023</span></div>
+      </div>
+    </div>
+    <div class="stat-big">
+      <div class="stat-big-num" style="color:var(--yellow);">0</div>
+      <div>
+        <div class="stat-big-label">
+          <strong>major AI labs with mandatory occupational health requirements for content moderation contractors</strong><br>
+          Voluntary mental health support programmes exist (OpenAI, Meta) but are not binding, not independently audited,
+          and do not cover contractors employed by vendors more than one tier removed from the lab.
+        </div>
+        <div class="stat-big-conf"><span class="conf estimated">Estimated — no public disclosure standard exists</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="impact-card">
+    <div class="impact-header">
+      <div>
+        <div class="impact-title">DRC Mineral Extraction Health Impacts</div>
+        <div class="impact-subtitle">Cobalt &amp; coltan mining · Democratic Republic of Congo</div>
+      </div>
+      <span class="conf verified">Verified</span>
+    </div>
+    <div class="grid-2" style="gap:12px;">
+      <div class="stat-big" style="margin-bottom:0;">
+        <div class="stat-big-num" style="color:var(--red); font-size:1.4rem;">40,000+</div>
+        <div>
+          <div class="stat-big-label"><strong>children in artisanal cobalt mining in DRC</strong>, many in conditions documented as hazardous under international child labour law.</div>
+          <div class="stat-big-conf" style="margin-top:4px;"><span class="conf verified">Verified — UNICEF, Amnesty International</span></div>
+        </div>
+      </div>
+      <div class="stat-big" style="margin-bottom:0;">
+        <div class="stat-big-num" style="color:var(--orange); font-size:1.4rem;">0%</div>
+        <div>
+          <div class="stat-big-label"><strong>equity stake held by DRC mining communities</strong> in AI companies whose hardware depends on cobalt from this region.</div>
+          <div class="stat-big-conf" style="margin-top:4px;"><span class="conf verified">Verified — no such arrangement exists</span></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:14px; font-size:0.78rem; color:var(--muted); line-height:1.65; border-top:1px solid var(--border); padding-top:12px;">
+      <strong style="color:var(--text);">Mechanism activated:</strong> Diffusion of responsibility across mining company → refiner → chipmaker → cloud provider → lab creates a chain where no single actor sees themselves as proximate cause.
+      Distortion of consequences is structural: the supply chain is specifically designed so that chip procurement decisions in California are nine organisational layers removed from a child miner in Kolwezi.
+    </div>
+  </div>
+
+  <div class="impact-card">
+    <div class="impact-header">
+      <div>
+        <div class="impact-title">Memphis / Boxtown Environmental Health</div>
+        <div class="impact-subtitle">AI data centre air &amp; water quality · Tennessee, USA</div>
+      </div>
+      <span class="conf reported">Reported</span>
+    </div>
+    <div class="stat-big">
+      <div class="stat-big-num" style="color:var(--yellow); font-size:1.4rem;">~3×</div>
+      <div>
+        <div class="stat-big-label">
+          <strong>higher asthma rates in Boxtown (Memphis) compared to state average</strong>, a majority-Black neighbourhood
+          adjacent to the Shelby County data centre corridor. AI compute expansion drives electricity demand met partly by gas peakers
+          disproportionately sited in low-income communities of colour.
+        </div>
+        <div class="stat-big-conf"><span class="conf reported">Reported — ProPublica, Southern Environmental Law Center</span></div>
+      </div>
+    </div>
+    <div style="margin-top:12px; font-size:0.78rem; color:var(--muted); line-height:1.65; border-top:1px solid var(--border); padding-top:12px;">
+      <strong style="color:var(--text);">Mechanism activated:</strong> Moral justification ("data centres create jobs and economic growth"), advantageous comparison ("better than coal"), attribution of blame ("residents chose to live there"), and distortion of consequences ("our Scope 2 emissions are offset").
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- WEALTH GAP -->
+  <div class="section-label">02 · Wealth Gap</div>
+  <div class="impact-card">
+    <div class="impact-header">
+      <div>
+        <div class="impact-title">Lab Valuations vs Global South Country GDPs</div>
+        <div class="impact-subtitle">The economic scale of extraction relative to affected economies</div>
+      </div>
+      <span class="conf verified">Verified</span>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <div class="compare-row">
+        <span class="compare-label">OpenAI valuation</span>
+        <div class="compare-bar-wrap"><div class="compare-bar" style="width:100%; background:var(--accent);"></div></div>
+        <span class="compare-val">$157B</span>
+      </div>
+      <div class="compare-row">
+        <span class="compare-label">Kenya GDP</span>
+        <div class="compare-bar-wrap"><div class="compare-bar" style="width:62%; background:var(--muted);"></div></div>
+        <span class="compare-val">$99B</span>
+      </div>
+      <div class="compare-row">
+        <span class="compare-label">DRC GDP</span>
+        <div class="compare-bar-wrap"><div class="compare-bar" style="width:31%; background:var(--muted);"></div></div>
+        <span class="compare-val">$65B</span>
+      </div>
+      <div class="compare-row">
+        <span class="compare-label">Anthropic valuation</span>
+        <div class="compare-bar-wrap"><div class="compare-bar" style="width:39%; background:var(--accent);"></div></div>
+        <span class="compare-val">$61.5B</span>
+      </div>
+      <div class="compare-row">
+        <span class="compare-label">Ethiopia GDP</span>
+        <div class="compare-bar-wrap"><div class="compare-bar" style="width:72%; background:var(--muted);"></div></div>
+        <span class="compare-val">$126B (major annotation workforce)</span>
+      </div>
+    </div>
+    <div style="font-size:0.75rem; color:var(--muted); line-height:1.6;">
+      <span class="conf verified">Verified</span> — GDP figures: World Bank 2024. Lab valuations: most recent disclosed funding rounds.
+      The asymmetry matters because it determines bargaining power in any regulatory or contractual negotiation.
+    </div>
+  </div>
+
+  <div class="impact-card">
+    <div class="impact-header">
+      <div>
+        <div class="impact-title">Wage Ratios &amp; Equity Gap</div>
+        <div class="impact-subtitle">What the supply chain workforce earns relative to lab leadership</div>
+      </div>
+      <span class="conf estimated">Estimated</span>
+    </div>
+    <div class="grid-3" style="gap:12px;">
+      <div class="card-sm">
+        <div style="font-size:1.6rem; font-weight:800; color:var(--red); margin-bottom:4px;">~500×</div>
+        <div style="font-size:0.75rem; color:var(--muted); line-height:1.55;">estimated ratio between senior AI researcher total compensation ($1M+) and Kenyan content moderator annual wage (~$2,000)</div>
+        <div style="margin-top:6px;"><span class="conf estimated">Estimated</span></div>
+      </div>
+      <div class="card-sm">
+        <div style="font-size:1.6rem; font-weight:800; color:var(--orange); margin-bottom:4px;">$0</div>
+        <div style="font-size:0.75rem; color:var(--muted); line-height:1.55;">equity granted to any Global South worker in any frontier AI lab, despite their labour being essential inputs to model value</div>
+        <div style="margin-top:6px;"><span class="conf verified">Verified — no public example exists</span></div>
+      </div>
+      <div class="card-sm">
+        <div style="font-size:1.6rem; font-weight:800; color:var(--yellow); margin-bottom:4px;">0</div>
+        <div style="font-size:0.75rem; color:var(--muted); line-height:1.55;">frontier AI labs with disclosed wage floors or living wage commitments for supply chain workers in their public governance frameworks</div>
+        <div style="margin-top:6px;"><span class="conf estimated">Estimated</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- POWER DYNAMICS -->
+  <div class="section-label">03 · Power Dynamics</div>
+  <div class="impact-card">
+    <div class="impact-header">
+      <div>
+        <div class="impact-title">Compute Control = Governance Control</div>
+        <div class="impact-subtitle">Who owns the infrastructure sets the rules</div>
+      </div>
+    </div>
+    <div class="grid-2" style="gap:14px;">
+      <div>
+        <div class="card-sm" style="margin-bottom:10px;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--accent); margin-bottom:6px;">The dependency trap</div>
+          <p style="font-size:0.78rem; color:var(--muted); line-height:1.6;">
+            Countries that generate training data and mine minerals for AI compute have <strong style="color:var(--text);">no independent AI compute capacity</strong>.
+            They cannot run, audit, or modify the models that increasingly govern their public services, hiring decisions, and financial access.
+            Governance dependency is structurally reproduced: you need compute to evaluate compute.
+          </p>
+          <span class="conf estimated" style="display:inline-block; margin-top:8px;">Estimated</span>
+        </div>
+        <div class="card-sm">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--purple); margin-bottom:6px;">Who sets safety standards</div>
+          <p style="font-size:0.78rem; color:var(--muted); line-height:1.6;">
+            The Frontier Model Forum, NIST AI RMF, and EU AI Act technical standards are all drafted primarily by or in consultation with
+            the labs themselves, in jurisdictions where the harms are least visible. Workers in Kenya, Ethiopia, and DRC have
+            <strong style="color:var(--text);">no representation in any AI safety standard-setting body</strong>.
+          </p>
+          <span class="conf verified" style="display:inline-block; margin-top:8px;">Verified</span>
+        </div>
+      </div>
+      <div>
+        <div class="card-sm" style="height:100%;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--red); margin-bottom:10px;">The governance gap in diagram form</div>
+          <div style="font-size:0.78rem; color:var(--muted); line-height:2; padding:4px 0;">
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:8px;">
+              <span style="color:var(--text); font-weight:600;">Domain</span>
+              <span style="color:var(--text); font-weight:600;">Governance Exists?</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Model outputs (bias, hallucination)</span>
+              <span style="color:var(--green);">✓ Partial</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Frontier risk (AGI, biosecurity)</span>
+              <span style="color:var(--yellow);">✓ Emerging</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Data privacy (training data)</span>
+              <span style="color:var(--yellow);">✓ Partial (GDPR)</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Content moderation labour</span>
+              <span style="color:var(--red);">✗ None AI-specific</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Mineral supply chain</span>
+              <span style="color:var(--red);">✗ None AI-specific</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Data worker wages</span>
+              <span style="color:var(--red);">✗ None AI-specific</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Environmental justice (data centres)</span>
+              <span style="color:var(--red);">✗ None AI-specific</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Global South representation in governance</span>
+              <span style="color:var(--red);">✗ None</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- TAB 4 · THE INTERVENTION MENU -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="tab-interventions" class="tab-panel">
+
+  <div class="section-label">The Intervention Menu</div>
+  <h2 class="section-title">Behavioural interventions — one per disengagement mechanism</h2>
+  <p class="section-desc">
+    Each intervention is designed to close the specific disengagement loop it targets. Named implementer,
+    working precedent, and an honest assessment of limitations are included for each.
+    <strong>The central finding is: disclosure consistently underperforms; wage floors require binding mechanisms;
+    voluntary schemes have a structural ceiling.</strong>
+  </p>
+
+  <div class="cite-block" style="margin-bottom:24px;">
+    <p>
+      "Moral disengagement does not yield to moral appeals alone. It requires structural changes that remove
+      the conditions under which the mechanisms operate — changes in accountability chains, information
+      flows, proximity to consequences, and the distribution of costs and benefits."
+    </p>
+    <cite>— Synthesised from Bandura (1999) and Couldry &amp; Mejias (2019)</cite>
+  </div>
+
+  <div class="int-table-wrap">
+    <table class="int-table">
+      <thead>
+        <tr>
+          <th>Mechanism Targeted</th>
+          <th>Behavioural Intervention</th>
+          <th>Named Implementer</th>
+          <th>Precedent</th>
+          <th>Honest Assessment of Limitations</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr>
+          <td><span class="mpill mp1" style="font-size:0.72rem; padding:3px 9px;">Moral Justification</span></td>
+          <td>
+            <strong style="color:var(--text);">Mission–harm consistency audit</strong><br>
+            <span style="color:var(--muted); font-size:0.75rem;">Require labs to publish an annual audit mapping claimed mission ("benefit humanity") against documented supply chain harms. Inconsistencies must be publicly acknowledged and remediated or the mission claim must be retracted from investor/public materials.</span>
+          </td>
+          <td>
+            <span class="implementer-pill impl-reg">Regulator</span><br>
+            <small style="color:var(--muted); font-size:0.68rem;">SEC (material misrepresentation); EU AI Act Art. 9 conformity assessment</small>
+          </td>
+          <td>
+            <span style="color:var(--muted); font-size:0.75rem;">SEC greenwashing enforcement 2022–2024 against ESG fund misrepresentation. FTC "green guides" precedent for sustainability claims.</span>
+          </td>
+          <td>
+            <div class="limitation-flag">Disclosure works if paired with enforcement. Without penalties for non-remediation, labs simply add a "we acknowledge this tension" paragraph and continue unchanged. Requires independent third-party auditor, not self-certification.</div>
+          </td>
+        </tr>
+
+        <tr>
+          <td><span class="mpill mp2" style="font-size:0.72rem; padding:3px 9px;">Euphemistic Labelling</span></td>
+          <td>
+            <strong style="color:var(--text);">Mandatory plain-language supply chain disclosure</strong><br>
+            <span style="color:var(--muted); font-size:0.75rem;">Require that all public communications describing supply chain roles use standardised regulatory terminology. "Data annotation partners" → "contracted piece-rate workers". "Trust &amp; safety operations" → "content moderation workforce exposed to harmful content". Enforce at IPO, fundraising round, and government contract level.</span>
+          </td>
+          <td>
+            <span class="implementer-pill impl-reg">Regulator</span>
+            <span class="implementer-pill impl-inv">Investor</span>
+          </td>
+          <td>
+            <span style="color:var(--muted); font-size:0.75rem;">EU Corporate Sustainability Due Diligence Directive (CS3D) requires plain-language disclosure of supply chain labour conditions. California Supply Chain Transparency Act (2012) precedent for tech sector.</span>
+          </td>
+          <td>
+            <div class="limitation-flag">Labelling reforms shift language but not always conditions. Firms adopt the required terms while preserving the underlying structures. Must be paired with substance requirements (wage floors, working condition standards), not just disclosure.</div>
+          </td>
+        </tr>
+
+        <tr>
+          <td><span class="mpill mp3" style="font-size:0.72rem; padding:3px 9px;">Advantageous Comparison</span></td>
+          <td>
+            <strong style="color:var(--text);">Benchmark to living wage, not local minimum</strong><br>
+            <span style="color:var(--muted); font-size:0.75rem;">Require that all wage comparisons in supply chain reporting use the MIT Living Wage Calculator (or country-equivalent) as baseline, not local statutory minimum wage. Labs that cite "above local minimum wage" without living wage comparison face automatic "inadequate disclosure" classification.</span>
+          </td>
+          <td>
+            <span class="implementer-pill impl-reg">Regulator</span>
+            <span class="implementer-pill impl-inv">Investor</span>
+          </td>
+          <td>
+            <span style="color:var(--muted); font-size:0.75rem;">UK Modern Slavery Act reporting guidance already specifies that comparisons must be contextualised. Fair Labor Association uses living wage as benchmark, not statutory minimum.</span>
+          </td>
+          <td>
+            <div class="limitation-flag">Living wage standards vary by methodology and geography, creating reporting arbitrage. Labs can choose favourable benchmarks unless a single mandatory standard is specified by regulation. Also insufficient alone: a living wage benchmark without a binding floor is still voluntary.</div>
+          </td>
+        </tr>
+
+        <tr>
+          <td><span class="mpill mp4" style="font-size:0.72rem; padding:3px 9px;">Displacement of Responsibility</span></td>
+          <td>
+            <strong style="color:var(--text);">Lead firm liability across supply chain tiers</strong><br>
+            <span style="color:var(--muted); font-size:0.75rem;">Establish legal principle that the AI lab (as lead firm) bears non-delegable duty of care for all workers in its supply chain, regardless of contract structure. Vendor contracts cannot transfer liability for labour rights violations. Modelled on UK Supreme Court <em>Vedanta v Lungowe</em> (2019).</span>
+          </td>
+          <td>
+            <span class="implementer-pill impl-reg">Regulator</span>
+          </td>
+          <td>
+            <span style="color:var(--muted); font-size:0.75rem;"><strong>Rana Plaza Accord (2013):</strong> established that Western fashion brands bear responsibility for factory conditions in their supply chains, even when factories are nominally independent contractors. £100M+ paid to victims. Showed lead-firm liability is legally operationalisable.</span>
+          </td>
+          <td>
+            <div class="limitation-flag">Requires jurisdictional reach into countries where supply chain workers are located. US and EU firms can currently argue that Kenyan or Ethiopian law governs their vendor relationships. Requires either home-country extraterritorial liability law (as in UK Modern Slavery Act) or international treaty framework — neither currently exists for AI.</div>
+          </td>
+        </tr>
+
+        <tr>
+          <td><span class="mpill mp5" style="font-size:0.72rem; padding:3px 9px;">Diffusion of Responsibility</span></td>
+          <td>
+            <strong style="color:var(--text);">Single-firm mineral provenance certification</strong><br>
+            <span style="color:var(--muted); font-size:0.75rem;">Require AI labs (not chipmakers) to obtain and publish OECD-compliant supply chain due diligence certificates for all minerals in their compute hardware. Labs must trace to mine level and publish annually. Each firm is the responsible party for its own certificate — diffusion across the supply chain is not permitted.</span>
+          </td>
+          <td>
+            <span class="implementer-pill impl-reg">Regulator</span>
+            <span class="implementer-pill impl-lab">Lab</span>
+          </td>
+          <td>
+            <span style="color:var(--muted); font-size:0.75rem;"><strong>Dodd-Frank Section 1502 (2010):</strong> required US-listed companies to trace "conflict minerals" (tin, tantalum, tungsten, gold) to mine level. Created first systematic mineral provenance reporting infrastructure. Showed mine-level tracing is technically feasible at scale.</span>
+          </td>
+          <td>
+            <div class="limitation-flag">Dodd-Frank 1502 was weakened by Trump administration and had unintended consequences (some manufacturers avoided DRC entirely, harming legal miners). Effective mineral certification requires: (a) positive purchasing commitments not just avoidance; (b) community benefit provisions; (c) independent third-party auditors with on-the-ground presence. None of these are standard in AI governance proposals to date.</div>
+          </td>
+        </tr>
+
+        <tr>
+          <td><span class="mpill mp6" style="font-size:0.72rem; padding:3px 9px;">Distortion of Consequences</span></td>
+          <td>
+            <strong style="color:var(--text);">Proximity requirement: board-level supply chain visits</strong><br>
+            <span style="color:var(--muted); font-size:0.75rem;">Require that at least one board member or C-suite executive of each frontier AI lab visit a content moderation site and a mineral extraction site used in their supply chain annually, and publish a written account. Removes geographic and cognitive distance that enables consequence distortion. Mandated by regulator as condition of operating licence.</span>
+          </td>
+          <td>
+            <span class="implementer-pill impl-reg">Regulator</span>
+          </td>
+          <td>
+            <span style="color:var(--muted); font-size:0.75rem;">No direct precedent in tech sector. Analogue: FSA (UK) "senior manager regime" requires executives to personally attest to compliance they have directly verified, not delegated. Also: fashion industry "factory visit" requirements in some certification schemes.</span>
+          </td>
+          <td>
+            <div class="limitation-flag">Behavioural research shows proximity effects can be gamed through staged visits. Without worker-directed access (workers choose what executives see, not vice versa), visits become PR exercises. Should be combined with anonymous worker testimony mechanisms and independent site selection.</div>
+          </td>
+        </tr>
+
+        <tr>
+          <td><span class="mpill mp7" style="font-size:0.72rem; padding:3px 9px;">Dehumanisation</span></td>
+          <td>
+            <strong style="color:var(--text);">Worker representation in AI governance structures</strong><br>
+            <span style="color:var(--muted); font-size:0.75rem;">Require that frontier AI lab safety boards and governance structures include elected representatives of supply chain workers — including data annotators, content moderators, and mineral extraction community representatives. Not advisory roles: voting seats with veto rights over supply chain labour policy.</span>
+          </td>
+          <td>
+            <span class="implementer-pill impl-reg">Regulator</span>
+            <span class="implementer-pill impl-inv">Investor</span>
+          </td>
+          <td>
+            <span style="color:var(--muted); font-size:0.75rem;">German co-determination law (Mitbestimmungsgesetz) requires worker board representation in firms above 500 employees. Workers on boards have been shown to reduce wage inequality and improve working conditions. ILO Decent Work agenda provides international framework.</span>
+          </td>
+          <td>
+            <div class="limitation-flag">Most frontier AI labs are US-incorporated and outside German co-determination jurisdiction. US has no equivalent law. Investor-led approaches (shareholder resolutions) have been tried at major tech firms with minimal success — management holds proxy control. Requires legislative mandate, not voluntary commitment.</div>
+          </td>
+        </tr>
+
+        <tr>
+          <td><span class="mpill mp8" style="font-size:0.72rem; padding:3px 9px;">Attribution of Blame</span></td>
+          <td>
+            <strong style="color:var(--text);">Structural coercion test for supply chain consent</strong><br>
+            <span style="color:var(--muted); font-size:0.75rem;">Legally require that AI labs demonstrate "genuine consent" — not merely formal agreement — from supply chain workers. Genuine consent requires: (a) credible exit options, (b) collective bargaining rights, (c) wage above living standard without the AI lab contract. Labs must demonstrate these conditions exist, not merely that workers signed contracts.</span>
+          </td>
+          <td>
+            <span class="implementer-pill impl-reg">Regulator</span>
+          </td>
+          <td>
+            <span style="color:var(--muted); font-size:0.75rem;">ILO Forced Labour Convention (C029) already requires demonstrating absence of economic coercion in employment relationships. The UK Modern Slavery Act uses a "reasonable person" test for coercion. The innovation here is applying these existing standards explicitly to AI supply chain annotation and moderation work.</span>
+          </td>
+          <td>
+            <div class="limitation-flag">Proving structural coercion is legally difficult and expensive. Labs will argue that workers "freely chose" their employment even in contexts of extreme economic precarity. Requires reversal of burden of proof: lab must demonstrate genuine consent, not worker must prove coercion. This is a significant legal innovation with no current precedent in tech regulation.</div>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-label">Synthesis</div>
+  <h2 class="section-title">What the evidence says about what works</h2>
+
+  <div class="grid-3" style="margin-bottom:24px;">
+    <div class="card-sm" style="border-left:4px solid var(--green);">
+      <div style="font-size:0.75rem; font-weight:700; color:var(--green); margin-bottom:8px;">WORKS — WITH CONDITIONS</div>
+      <ul style="font-size:0.77rem; color:var(--muted); line-height:1.8; padding-left:14px;">
+        <li>Disclosure — <em>when paired with enforcement</em></li>
+        <li>Lead firm liability — <em>when extraterritorial</em></li>
+        <li>Mineral certification — <em>when includes positive purchase commitment</em></li>
+        <li>Living wage benchmarking — <em>when binding, not reported</em></li>
+      </ul>
+    </div>
+    <div class="card-sm" style="border-left:4px solid var(--yellow);">
+      <div style="font-size:0.75rem; font-weight:700; color:var(--yellow); margin-bottom:8px;">UNCERTAIN — MORE EVIDENCE NEEDED</div>
+      <ul style="font-size:0.77rem; color:var(--muted); line-height:1.8; padding-left:14px;">
+        <li>Proximity requirements (board visits) — gameable</li>
+        <li>Plain-language labelling — shifts language, may not shift conditions</li>
+        <li>Mission consistency audits — depends on enforcement appetite</li>
+        <li>Consent tests — legally novel, implementation unclear</li>
+      </ul>
+    </div>
+    <div class="card-sm" style="border-left:4px solid var(--red);">
+      <div style="font-size:0.75rem; font-weight:700; color:var(--red); margin-bottom:8px;">CONSISTENTLY UNDERPERFORMS</div>
+      <ul style="font-size:0.77rem; color:var(--muted); line-height:1.8; padding-left:14px;">
+        <li>Voluntary codes of conduct — no binding force</li>
+        <li>Self-certification — structural conflict of interest</li>
+        <li>Investor ESG pressure without voting power — advisory only</li>
+        <li>Reputational risk as sole enforcement mechanism</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="border-color:rgba(56,189,248,0.2); background:rgba(56,189,248,0.03);">
+    <div style="font-size:0.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px;">The core finding for governance bodies</div>
+    <p style="font-size:0.85rem; color:var(--muted); line-height:1.75; max-width:900px;">
+      Current AI governance frameworks fail not because they lack good intentions, but because they have
+      <strong style="color:var(--text);">no behavioural theory of change</strong>. They address the symptoms
+      (harmful outputs, biased models, safety risks) while leaving intact the architectural features that make
+      the causes invisible. Bandura's framework shows that moral disengagement is not a character flaw in
+      individual executives — it is a <strong style="color:var(--text);">structural property of organisations</strong>
+      that can be deliberately designed out. The intervention menu above translates this insight into specific,
+      precedented, legally operationalisable requirements. The question for governance bodies is not
+      "is this possible?" — the precedents show it is. The question is "who has the political will to require it?"
+    </p>
+  </div>
+
+</div>
+</div><!-- /content -->
+</div><!-- /tab-bg -->
+
+<script>
+function toggleAbout() {
+  const panel = document.getElementById('about-panel');
+  const arrow = document.getElementById('about-arrow');
+  const open = panel.style.display === 'none';
+  panel.style.display = open ? 'block' : 'none';
+  arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+}
+
+const tabBg = {
+  framework:     '#f0ebfa',
+  audit:         '#e8f4fb',
+  impacts:       '#fdf0f0',
+  interventions: '#ecfaf4'
+};
+
+function showTab(id, el) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('tab-bg').style.background = tabBg[id];
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('tab-bg').style.background = tabBg['framework'];
+});
+</script>
+</body>
+</html>
